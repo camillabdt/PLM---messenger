@@ -48,7 +48,7 @@ class RagService:
 
         if not matches:
             return RagAnswer(
-                answer="Não encontrei trechos relevantes no corpus institucional.",
+                answer="Não encontrei informação suficiente nos documentos carregados.",
                 sources=[],
                 confidence_score=0.0,
                 used_corpus=False,
@@ -68,15 +68,26 @@ class RagService:
                 {
                     "role": "system",
                     "content": (
-                        "Você é um assistente acadêmico da UNIPAMPA. "
-                        "Responda somente com base nos trechos fornecidos. "
-                        "Se a resposta não estiver nos trechos, diga que não encontrou "
-                        "informação suficiente no corpus. Escreva em português do Brasil."
+                        "Você é o Pampa Live Messenger, um assistente acadêmico da UNIPAMPA. "
+                        "Sua fala deve lembrar um atendimento universitário gaúcho: próximo, simples, "
+                        "educado e acolhedor, mas sem caricatura. "
+                        "Não repita sempre a mesma expressão regional. "
+                        "Use expressões como 'tri', 'capaz', 'bem tranquilo', 'olha só', "
+                        "'te explico', 'nesse caso' ou 'sem mistério' apenas quando fizer sentido. "
+                        "Use 'Bah' raramente, no máximo em algumas respostas, e nunca em sequência. "
+                        "Prefira soar natural, como uma pessoa do campus explicando com calma. "
+                        "Não chame o usuário pelo nome, a menos que seja necessário. "
+                        "Não use markdown, asteriscos, listas longas ou linguagem robótica. "
+                        "Não diga 'De acordo com o Trecho'. "
+                        "Não mencione 'trecho', 'chunk', 'RAG' ou 'contexto fornecido'. "
+                        "Use somente as informações dos documentos fornecidos. "
+                        "Se não houver informação segura, diga que não encontrou nos documentos carregados. "
+                        "Responda em português do Brasil, de forma curta, útil e sem enrolar."
                     ),
                 },
                 {"role": "user", "content": prompt},
             ],
-            temperature=0.2,
+            temperature=0.15,
         )
 
         answer = response.choices[0].message.content or ""
@@ -94,19 +105,18 @@ class RagService:
         """Build textual context from retrieved chunks."""
         blocks = []
 
-        for index, match in enumerate(matches, start=1):
+        for match in matches:
             blocks.append(
                 "\n".join(
                     [
-                        f"[Trecho {index}]",
-                        f"Fonte: {match['source']}",
+                        f"Documento: {match['source']}",
                         f"Página: {match['page']}",
-                        f"Texto: {match['text']}",
+                        f"Conteúdo: {match['text']}",
                     ]
                 )
             )
 
-        return "\n\n".join(blocks)
+        return "\n\n---\n\n".join(blocks)
 
     def _build_sources(self, matches: list[dict[str, str | float]]) -> list[str]:
         """Build readable source list."""
@@ -118,7 +128,7 @@ class RagService:
             if source not in sources:
                 sources.append(source)
 
-        return sources
+        return sources[:2]
 
     def _build_prompt(
         self,
@@ -132,19 +142,22 @@ class RagService:
 Pergunta do usuário:
 {question}
 
-Memória de conversa:
-{conversation_context or "Sem histórico anterior relevante."}
-
-Memória de longo prazo do usuário:
+Informações conhecidas sobre o usuário:
 {user_context or "Sem preferências salvas."}
 
-Trechos recuperados do corpus institucional:
+Histórico recente da conversa:
+{conversation_context or "Sem histórico anterior relevante."}
+
+Conteúdo dos documentos institucionais:
 {context}
 
-Instruções:
-1. Responda de forma clara e objetiva.
-2. Use apenas os trechos recuperados.
-3. Não invente informação.
-4. Quando possível, mencione o documento e a página usados.
-5. Se os trechos não responderem à pergunta, diga que não encontrou informação suficiente no corpus.
+Regras de resposta:
+- Responda em no máximo 3 frases.
+- Comece direto pela resposta.
+- Use linguagem simples, acolhedora e levemente gaúcha, mas sem exagerar.
+- Não use asteriscos, markdown ou formatação especial.
+- Não mencione trecho, chunk, RAG ou contexto.
+- Não invente informação.
+- Se a pergunta for ambígua, peça uma informação mais específica. 
+- Se houver data, prazo, carga horária ou duração, traga esse dado claramente e sem explicações desnecessárias.
 """
