@@ -44,7 +44,9 @@ class RagService:
         top_k: int = 4,
     ) -> RagAnswer:
         """Answer a question using retrieved institutional documents."""
-        matches = self.vector_store.query(question=question, top_k=top_k)
+        clean_question = self._clean_question(question)
+        retrieval_question = self._build_retrieval_question(question, clean_question)
+        matches = self.vector_store.query(question=retrieval_question, top_k=top_k)
 
         if not matches:
             return RagAnswer(
@@ -100,6 +102,22 @@ class RagService:
             confidence_score=confidence_score,
             used_corpus=True,
         )
+
+    def _clean_question(self, question: str) -> str:
+        """Remove internal routing prefix from user question."""
+        if question.startswith("[Contato selecionado:") and "]" in question:
+            return question.split("]", maxsplit=1)[1].strip()
+
+        return question
+
+    def _build_retrieval_question(self, original_question: str, clean_question: str) -> str:
+        """Build a better retrieval query using contact context."""
+        if original_question.startswith("[Contato selecionado:") and "]" in original_question:
+            contact = original_question.split("]", maxsplit=1)[0]
+            contact = contact.replace("[Contato selecionado:", "").strip()
+            return f"{clean_question} {contact}"
+
+        return clean_question
 
     def _build_context(self, matches: list[dict[str, str | float]]) -> str:
         """Build textual context from retrieved chunks."""
