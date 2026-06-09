@@ -1,0 +1,13 @@
+agno
+streamlit
+python-dotenv
+pypdf
+chromadb
+duckduckgo-search
+pydantic
+groq
+
+[dev]
+black
+ruff
+pytest

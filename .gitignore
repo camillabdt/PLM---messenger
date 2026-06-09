@@ -1,0 +1,15 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+
+data/vector_db/
+data/processed/
+
+.streamlit/secrets.toml

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pampa-live-messenger"
+version = "0.1.0"
+description = "Academic RAG assistant for UNIPAMPA institutional documents using Agno."
+requires-python = ">=3.11"
+dependencies = [
+    "agno",
+    "streamlit",
+    "python-dotenv",
+    "pypdf",
+    "chromadb",
+    "duckduckgo-search",
+    "pydantic",
+    "groq"
+]
+
+[project.optional-dependencies]
+dev = [
+    "black",
+    "ruff",
+    "pytest"
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["data*", "scripts*", "tests*"]
+
+[tool.black]
+line-length = 88
+
+[tool.ruff]
+line-length = 88
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
