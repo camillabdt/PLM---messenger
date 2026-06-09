@@ -13,3 +13,5 @@ data/vector_db/
 data/processed/
 
 .streamlit/secrets.toml
+
+*.egg-info/
