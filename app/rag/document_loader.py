@@ -1,5 +1,6 @@
 """Document loading utilities for institutional PDF files."""
 
+import re
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -21,14 +22,26 @@ class DocumentLoader:
 
             for page_number, page in enumerate(reader.pages, start=1):
                 text = page.extract_text() or ""
+                clean_text = self._clean_text(text)
 
-                if text.strip():
+                if clean_text:
                     documents.append(
                         {
-                            "text": text.strip(),
+                            "text": clean_text,
                             "source": pdf_path.name,
                             "page": str(page_number),
                         }
                     )
 
         return documents
+
+    def _clean_text(self, text: str) -> str:
+        """Clean text extracted from PDF pages."""
+        text = text.replace("\n", " ")
+        text = re.sub(r"\s+", " ", text)
+
+        text = re.sub(r"([a-záéíóúãõç])([A-ZÁÉÍÓÚÃÕÇ])", r"\1 \2", text)
+        text = re.sub(r"([a-zA-ZÀ-ÿ])(\d)", r"\1 \2", text)
+        text = re.sub(r"(\d)([a-zA-ZÀ-ÿ])", r"\1 \2", text)
+
+        return text.strip()

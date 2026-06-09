@@ -17,9 +17,10 @@ class TextChunker:
         chunks: list[dict[str, str]] = []
 
         for document in documents:
-            text = self._normalize_text(document["text"])
-
-            for index, chunk_text in enumerate(self._split_text(text), start=1):
+            for index, chunk_text in enumerate(
+                self._split_text(document["text"]),
+                start=1,
+            ):
                 chunks.append(
                     {
                         "text": chunk_text,
@@ -50,7 +51,3 @@ class TextChunker:
             start += step
 
         return chunks
-
-    def _normalize_text(self, text: str) -> str:
-        """Normalize whitespace in extracted text."""
-        return " ".join(text.split())
