@@ -1,39 +1,33 @@
-"""Ingest institutional documents into the RAG pipeline."""
-
-import os
-
-from dotenv import load_dotenv
+"""Ingest institutional documents into vector database."""
 
 from app.rag.chunker import TextChunker
 from app.rag.document_loader import DocumentLoader
+from app.rag.vector_store import VectorStore
 
 
 def main() -> None:
-    """Load PDF files, split them into chunks, and show ingestion summary."""
-    load_dotenv()
-
-    raw_data_path = os.getenv("RAW_DATA_PATH", "data/raw")
-    chunk_size = int(os.getenv("CHUNK_SIZE", "800"))
-    chunk_overlap = int(os.getenv("CHUNK_OVERLAP", "150"))
-
-    loader = DocumentLoader(raw_data_path=raw_data_path)
-    documents = loader.load_pdfs()
-
-    chunker = TextChunker(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
-    )
-    chunks = chunker.split_documents(documents)
-
+    """Run document ingestion."""
     print("Pampa Live Messenger - Document Ingestion")
     print("----------------------------------------")
-    print(f"Documents loaded: {len(documents)} pages")
-    print(f"Chunks generated: {len(chunks)}")
 
-    for chunk in chunks[:5]:
-        print()
-        print(f"Source: {chunk['source']} | Page: {chunk['page']}")
-        print(chunk["text"][:300])
+    loader = DocumentLoader(raw_path="data/raw")
+    pages = loader.load()
+
+    chunker = TextChunker(chunk_size=1200, chunk_overlap=250)
+    chunks = chunker.split(pages)
+
+    vector_store = VectorStore(
+        persist_path="data/vector_db",
+        collection_name="unipampa_documents",
+    )
+
+    vector_store.reset_collection()
+    vector_store.add_chunks(chunks)
+
+    print(f"Pages loaded: {len(pages)}")
+    print(f"Chunks generated: {len(chunks)}")
+    print("Vector database path: data/vector_db")
+    print("Ingestion completed successfully.")
 
 
 if __name__ == "__main__":

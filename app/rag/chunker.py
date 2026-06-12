@@ -1,31 +1,28 @@
-"""Text chunking utilities for RAG indexing."""
+"""Text chunking utilities."""
+
+from dataclasses import dataclass
 
 
+@dataclass
 class TextChunker:
-    """Split documents into overlapping text chunks."""
+    """Split loaded pages into overlapping chunks."""
 
-    def __init__(self, chunk_size: int, chunk_overlap: int) -> None:
-        """Initialize chunking parameters."""
-        self.chunk_size = chunk_size
-        self.chunk_overlap = chunk_overlap
+    chunk_size: int = 1200
+    chunk_overlap: int = 250
 
-    def split_documents(
-        self,
-        documents: list[dict[str, str]],
-    ) -> list[dict[str, str]]:
-        """Split page-level documents into smaller chunks."""
+    def split(self, pages: list[dict[str, str]]) -> list[dict[str, str]]:
+        """Split pages into chunks."""
         chunks: list[dict[str, str]] = []
 
-        for document in documents:
-            for index, chunk_text in enumerate(
-                self._split_text(document["text"]),
-                start=1,
-            ):
+        for page in pages:
+            page_chunks = self._split_text(page["text"])
+
+            for index, text in enumerate(page_chunks):
                 chunks.append(
                     {
-                        "text": chunk_text,
-                        "source": document["source"],
-                        "page": document["page"],
+                        "text": text,
+                        "source": page["source"],
+                        "page": page["page"],
                         "chunk": str(index),
                     }
                 )
@@ -33,13 +30,12 @@ class TextChunker:
         return chunks
 
     def _split_text(self, text: str) -> list[str]:
-        """Split a text into overlapping chunks."""
+        """Split a single text into overlapping chunks."""
         if len(text) <= self.chunk_size:
             return [text]
 
-        chunks: list[str] = []
+        chunks = []
         start = 0
-        step = self.chunk_size - self.chunk_overlap
 
         while start < len(text):
             end = start + self.chunk_size
@@ -48,6 +44,6 @@ class TextChunker:
             if chunk:
                 chunks.append(chunk)
 
-            start += step
+            start += self.chunk_size - self.chunk_overlap
 
         return chunks

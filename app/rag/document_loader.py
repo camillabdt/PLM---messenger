@@ -1,47 +1,44 @@
-"""Document loading utilities for institutional PDF files."""
+"""Document loader for institutional PDF files."""
 
-import re
 from pathlib import Path
 
 from pypdf import PdfReader
 
 
 class DocumentLoader:
-    """Load PDF documents from a directory."""
+    """Load PDF documents from a directory recursively."""
 
-    def __init__(self, raw_data_path: str) -> None:
-        """Initialize the loader with the raw data directory."""
-        self.raw_data_path = Path(raw_data_path)
+    def __init__(self, raw_path: str = "data/raw") -> None:
+        """Initialize document loader."""
+        self.raw_path = Path(raw_path)
 
-    def load_pdfs(self) -> list[dict[str, str]]:
-        """Load all PDF files and return page-level documents."""
-        documents: list[dict[str, str]] = []
+    def load(self) -> list[dict[str, str]]:
+        """Load all PDF pages from raw_path recursively."""
+        pages: list[dict[str, str]] = []
 
-        for pdf_path in sorted(self.raw_data_path.glob("*.pdf")):
-            reader = PdfReader(str(pdf_path))
+        for pdf_path in sorted(self.raw_path.rglob("*.pdf")):
+            pages.extend(self._load_pdf(pdf_path))
 
-            for page_number, page in enumerate(reader.pages, start=1):
-                text = page.extract_text() or ""
-                clean_text = self._clean_text(text)
+        return pages
 
-                if clean_text:
-                    documents.append(
-                        {
-                            "text": clean_text,
-                            "source": pdf_path.name,
-                            "page": str(page_number),
-                        }
-                    )
+    def _load_pdf(self, pdf_path: Path) -> list[dict[str, str]]:
+        """Load text pages from one PDF."""
+        reader = PdfReader(str(pdf_path))
+        loaded_pages: list[dict[str, str]] = []
 
-        return documents
+        for page_index, page in enumerate(reader.pages, start=1):
+            text = page.extract_text() or ""
+            clean_text = " ".join(text.split())
 
-    def _clean_text(self, text: str) -> str:
-        """Clean text extracted from PDF pages."""
-        text = text.replace("\n", " ")
-        text = re.sub(r"\s+", " ", text)
+            if not clean_text.strip():
+                continue
 
-        text = re.sub(r"([a-záéíóúãõç])([A-ZÁÉÍÓÚÃÕÇ])", r"\1 \2", text)
-        text = re.sub(r"([a-zA-ZÀ-ÿ])(\d)", r"\1 \2", text)
-        text = re.sub(r"(\d)([a-zA-ZÀ-ÿ])", r"\1 \2", text)
+            loaded_pages.append(
+                {
+                    "text": clean_text,
+                    "source": str(pdf_path.relative_to(self.raw_path)),
+                    "page": str(page_index),
+                }
+            )
 
-        return text.strip()
+        return loaded_pages

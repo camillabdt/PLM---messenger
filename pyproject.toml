@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Academic RAG assistant for UNIPAMPA institutional documents using Agno."
 requires-python = ">=3.11"
 dependencies = [
+    "uvicorn",
+    "fastapi",
     "agno",
     "streamlit",
     "python-dotenv",

@@ -39,14 +39,20 @@ class RagService:
     def answer(
         self,
         question: str,
+        contact: str = "Geral",
         conversation_context: str = "",
         user_context: str = "",
         top_k: int = 4,
     ) -> RagAnswer:
         """Answer a question using retrieved institutional documents."""
-        clean_question = self._clean_question(question)
-        retrieval_question = self._build_retrieval_question(question, clean_question)
-        matches = self.vector_store.query(question=retrieval_question, top_k=top_k)
+        retrieval_question = self._build_retrieval_question(question, contact)
+        source_filters = self._source_filters_for_contact(contact)
+
+        matches = self.vector_store.query(
+            question=retrieval_question,
+            top_k=top_k,
+            source_filters=source_filters,
+        )
 
         if not matches:
             return RagAnswer(
@@ -59,6 +65,7 @@ class RagService:
         context = self._build_context(matches)
         prompt = self._build_prompt(
             question=question,
+            contact=contact,
             context=context,
             conversation_context=conversation_context,
             user_context=user_context,
@@ -77,7 +84,6 @@ class RagService:
                         "Use expressões como 'tri', 'capaz', 'bem tranquilo', 'olha só', "
                         "'te explico', 'nesse caso' ou 'sem mistério' apenas quando fizer sentido. "
                         "Use 'Bah' raramente, no máximo em algumas respostas, e nunca em sequência. "
-                        "Prefira soar natural, como uma pessoa do campus explicando com calma. "
                         "Não chame o usuário pelo nome, a menos que seja necessário. "
                         "Não use markdown, asteriscos, listas longas ou linguagem robótica. "
                         "Não diga 'De acordo com o Trecho'. "
@@ -103,21 +109,27 @@ class RagService:
             used_corpus=True,
         )
 
-    def _clean_question(self, question: str) -> str:
-        """Remove internal routing prefix from user question."""
-        if question.startswith("[Contato selecionado:") and "]" in question:
-            return question.split("]", maxsplit=1)[1].strip()
+    def _build_retrieval_question(self, question: str, contact: str) -> str:
+        """Build better retrieval query with contact context."""
+        return f"{question} {contact}"
 
-        return question
+    def _source_filters_for_contact(self, contact: str) -> list[str] | None:
+        """Return source filename filters according to selected contact."""
+        normalized = contact.lower()
 
-    def _build_retrieval_question(self, original_question: str, clean_question: str) -> str:
-        """Build a better retrieval query using contact context."""
-        if original_question.startswith("[Contato selecionado:") and "]" in original_question:
-            contact = original_question.split("]", maxsplit=1)[0]
-            contact = contact.replace("[Contato selecionado:", "").strip()
-            return f"{clean_question} {contact}"
+        if normalized == "engenharia de software":
+            return ["engenharia_software", "engenharia", "software", "ppc", "matriz", "ingresso"]
 
-        return clean_question
+        if normalized == "calendário acadêmico":
+            return ["calendario", "portaria"]
+
+        if normalized == "normas acadêmicas":
+            return ["normas", "resolucao", "29", "383", "459"]
+
+        if normalized == "atividades complementares":
+            return ["acg", "ppc", "383", "normas", "engenharia_software"]
+
+        return None
 
     def _build_context(self, matches: list[dict[str, str | float]]) -> str:
         """Build textual context from retrieved chunks."""
@@ -151,12 +163,16 @@ class RagService:
     def _build_prompt(
         self,
         question: str,
+        contact: str,
         context: str,
         conversation_context: str,
         user_context: str,
     ) -> str:
         """Build the generation prompt."""
         return f"""
+Contato selecionado:
+{contact}
+
 Pergunta do usuário:
 {question}
 
@@ -172,10 +188,13 @@ Conteúdo dos documentos institucionais:
 Regras de resposta:
 - Responda em no máximo 3 frases.
 - Comece direto pela resposta.
-- Use linguagem simples, acolhedora e levemente gaúcha, mas sem exagerar.
+- Use uma linguagem simples, acolhedora e com identidade gaúcha sutil.
+- Não comece todas as respostas com "Bah".
+- Varie a fala: use "tri", "olha só", "bem tranquilo", "nesse caso", "te explico" ou "sem mistério" quando combinar.
+- Use no máximo uma expressão regional por resposta.
 - Não use asteriscos, markdown ou formatação especial.
 - Não mencione trecho, chunk, RAG ou contexto.
 - Não invente informação.
-- Se a pergunta for ambígua, peça uma informação mais específica. 
+- Se a pergunta for ambígua, peça uma informação mais específica.
 - Se houver data, prazo, carga horária ou duração, traga esse dado claramente e sem explicações desnecessárias.
 """

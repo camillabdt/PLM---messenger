@@ -1,4 +1,4 @@
-"""Streamlit interface for Pampa Live Messenger with separated screens."""
+"""Streamlit interface for Pampa Live Messenger."""
 
 from datetime import datetime
 
@@ -10,416 +10,412 @@ from app.agents.orchestrator_agent import OrchestratorAgent
 ONLINE_CONTACTS = [
     {
         "name": "Engenharia de Software",
-        "status": "Disponível",
-        "description": "PPC, matriz curricular, estágio, TCC e dados do curso",
         "icon": "💻",
+        "description": "PPC, matriz curricular, estágio, TCC e dados do curso.",
     },
     {
         "name": "Calendário Acadêmico",
-        "status": "Online",
-        "description": "Datas, matrícula, trancamento e semestre letivo",
         "icon": "📅",
+        "description": "Datas, matrícula, trancamento e semestre letivo.",
     },
     {
         "name": "Normas Acadêmicas",
-        "status": "Disponível",
-        "description": "Resoluções, regras de graduação e procedimentos",
         "icon": "📘",
+        "description": "Resoluções, regras de graduação e procedimentos.",
     },
     {
         "name": "Atividades Complementares",
-        "status": "Online",
-        "description": "ACG, carga horária, comprovação e grupos",
         "icon": "⭐",
+        "description": "ACG, carga horária, comprovação e grupos.",
     },
 ]
 
 OFFLINE_CONTACTS = [
     {
         "name": "Coordenação ES",
-        "status": "Offline",
-        "description": "Gera mensagem para encaminhamento",
         "icon": "👤",
+        "description": "Setor offline. Gera mensagem para encaminhamento.",
     },
     {
         "name": "Secretaria Acadêmica",
-        "status": "Offline",
-        "description": "Gera mensagem para encaminhamento",
         "icon": "📨",
+        "description": "Setor offline. Gera mensagem para encaminhamento.",
     },
     {
         "name": "PRAEC",
-        "status": "Offline",
-        "description": "Assistência estudantil",
         "icon": "🏛️",
+        "description": "Setor offline. Assistência estudantil.",
     },
     {
         "name": "NUDE",
-        "status": "Offline",
-        "description": "Apoio educacional",
         "icon": "🧩",
+        "description": "Setor offline. Apoio educacional.",
     },
 ]
 
 
 def inject_css() -> None:
-    """Inject MSN-inspired CSS."""
+    """Inject CSS."""
     st.markdown(
         """
         <style>
-        .stApp {
-            background: linear-gradient(180deg, #eaf6ff 0%, #f8fcff 100%);
+        html, body, .stApp {
+            background: #dff0fb !important;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        header[data-testid="stHeader"],
+        div[data-testid="stToolbar"] {
+            display: none;
         }
 
         .block-container {
-            max-width: 1050px;
-            padding-top: 1rem;
-            padding-bottom: 2rem;
+            max-width: 780px;
+            padding-top: 22px;
+            padding-bottom: 20px;
         }
 
-        div[data-testid="stToolbar"] {
-            visibility: hidden;
-        }
-
-        .msn-window {
-            border: 1px solid #5c9bd5;
-            border-radius: 10px;
-            background: #ffffff;
-            box-shadow: 0px 4px 18px rgba(0, 60, 120, 0.16);
+        .window {
+            width: 720px;
+            margin: 0 auto;
+            border: 1px solid #2b6faa;
+            border-radius: 7px;
             overflow: hidden;
-            margin-bottom: 18px;
+            background: #ffffff;
+            box-shadow: 0 5px 16px rgba(0, 45, 90, 0.25);
         }
 
-        .msn-titlebar {
-            background: linear-gradient(180deg, #1f8ee8 0%, #0864bd 100%);
+        .window-small {
+            width: 560px;
+        }
+
+        .window-contacts {
+            width: 560px;
+        }
+
+        .titlebar {
+            height: 32px;
+            background: linear-gradient(#42a5ef, #0c72c7 52%, #075da3);
             color: white;
-            padding: 9px 14px;
-            font-size: 20px;
-            font-weight: 700;
+            padding: 0 10px;
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
-        }
-
-        .msn-buttons span {
-            display: inline-block;
-            width: 24px;
-            height: 22px;
-            line-height: 20px;
-            text-align: center;
-            margin-left: 4px;
-            border-radius: 4px;
-            border: 1px solid rgba(255,255,255,0.6);
-            background: rgba(255,255,255,0.22);
-            font-size: 13px;
-        }
-
-        .msn-menu {
-            background: linear-gradient(180deg, #ffffff 0%, #dceeff 100%);
-            color: #063b73;
-            padding: 7px 14px;
-            border-bottom: 1px solid #95c0e8;
-            font-size: 15px;
-        }
-
-        .msn-menu span {
-            margin-right: 28px;
-        }
-
-        .login-card {
-            width: 470px;
-            margin: 18px auto 26px auto;
-            border: 1px solid #aacbe8;
-            border-radius: 14px;
-            padding: 26px;
-            background: linear-gradient(180deg, #ffffff 0%, #edf8ff 100%);
-            box-shadow: 0 4px 12px rgba(0, 80, 130, 0.12);
-        }
-
-        .brand {
-            text-align: center;
-            margin-top: 16px;
-            margin-bottom: 16px;
-        }
-
-        .brand-main {
-            font-size: 44px;
-            line-height: 42px;
-            font-weight: 800;
-            color: #063b73;
-        }
-
-        .brand-live {
-            font-size: 38px;
-            color: #4c9ee6;
-            margin-top: -8px;
-        }
-
-        .brand-subtitle {
-            font-size: 16px;
-            color: #058536;
+            font-size: 14px;
             font-weight: 700;
         }
 
-        .big-avatar {
-            width: 112px;
-            height: 112px;
-            border-radius: 14px;
-            border: 4px solid #36bf45;
-            margin: 0 auto 18px auto;
-            background: linear-gradient(180deg, #ffffff 0%, #9cccf5 100%);
+        .title-left {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .orb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: linear-gradient(#b7e85b, #58b52c);
+        }
+
+        .buttons span {
+            display: inline-block;
+            width: 18px;
+            height: 17px;
+            line-height: 15px;
+            margin-left: 4px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.65);
+            border-radius: 3px;
+            background: rgba(255,255,255,0.22);
+            font-size: 10px;
+        }
+
+        .menu {
+            height: 28px;
+            background: linear-gradient(#ffffff, #dceeff);
+            border-bottom: 1px solid #98bfe1;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 0 10px;
+            color: #063b73;
+            font-size: 12px;
+        }
+
+        .login-body {
+            min-height: 410px;
+            padding: 34px 48px 16px 48px;
+            background:
+                radial-gradient(circle at 70% 12%, rgba(255,255,255,0.95), rgba(255,255,255,0.15) 30%, transparent 50%),
+                linear-gradient(180deg, #dff6ff 0%, #ffffff 55%, #f6fbff 100%);
+        }
+
+        .login-title {
+            color: #22516f;
+            font-size: 25px;
+            line-height: 1.25;
+            font-weight: 300;
+            margin-left: 120px;
+            margin-bottom: 26px;
+        }
+
+        .login-row {
+            display: flex;
+            gap: 22px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .login-avatar {
+            width: 104px;
+            height: 104px;
+            border: 3px solid #52c252;
+            border-radius: 8px;
+            background: linear-gradient(#ffffff, #b6dbf8);
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 64px;
+            font-size: 58px;
+            box-shadow: 0 2px 7px rgba(0,80,140,0.22);
         }
 
-        .contacts-window {
-            border: 1px solid #5c9bd5;
-            border-radius: 12px;
-            background: #ffffff;
-            box-shadow: 0px 4px 18px rgba(0, 60, 120, 0.16);
-            overflow: hidden;
+        .login-footer {
+            margin-top: 58px;
+            color: #8a9aaa;
+            font-size: 11px;
+            display: flex;
+            gap: 24px;
         }
 
-        .profile-area {
-            padding: 16px;
-            background: linear-gradient(180deg, #f7fcff 0%, #e2f4ff 100%);
-            border-bottom: 1px solid #aacbe8;
+        .profile {
+            min-height: 84px;
+            background:
+                radial-gradient(circle at 78% 12%, rgba(255,255,255,0.95), rgba(255,255,255,0.20) 30%, transparent 48%),
+                linear-gradient(180deg, #dff5ff 0%, #ffffff 62%, #eef9ff 100%);
+            border-bottom: 1px solid #9bc1e5;
+            padding: 10px 12px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
         }
 
-        .small-avatar {
-            width: 76px;
-            height: 76px;
-            border-radius: 12px;
-            border: 4px solid #36bf45;
-            background: linear-gradient(180deg, #ffffff 0%, #9cccf5 100%);
-            display: inline-flex;
-            justify-content: center;
+        .profile-avatar {
+            width: 62px;
+            height: 62px;
+            border: 3px solid #30b94a;
+            border-radius: 7px;
+            background: linear-gradient(#ffffff, #9ed1fb);
+            display: flex;
             align-items: center;
-            font-size: 42px;
-            margin-right: 14px;
-            vertical-align: top;
-        }
-
-        .profile-text {
-            display: inline-block;
-            vertical-align: top;
-            padding-top: 5px;
+            justify-content: center;
+            font-size: 33px;
+            box-shadow: 0 2px 6px rgba(0, 60, 120, 0.22);
         }
 
         .profile-name {
-            font-size: 24px;
-            font-weight: 800;
-            color: #062c56;
+            font-size: 22px;
+            font-weight: 400;
+            color: #173b5c;
+            margin-top: 5px;
         }
 
         .profile-status {
-            color: #098326;
-            font-weight: 700;
+            color: #333;
+            font-size: 12px;
         }
 
-        .profile-campus {
-            color: #36536c;
+        .profile-info {
+            color: #4d6477;
+            font-size: 12px;
+            margin-top: 2px;
         }
 
         .contacts-body {
-            padding: 18px;
-            background: #fbfdff;
-        }
-
-        .section-title {
-            color: #074b8f;
-            font-size: 20px;
-            font-weight: 800;
-            border-top: 1px solid #cfe3f5;
-            padding-top: 12px;
-            margin-top: 14px;
-            margin-bottom: 10px;
-        }
-
-        .contact-card {
-            border: 1px solid #bdd8ef;
-            border-radius: 12px;
-            background: linear-gradient(180deg, #ffffff 0%, #edf7ff 100%);
-            padding: 12px;
-            margin-bottom: 8px;
-            min-height: 74px;
-        }
-
-        .contact-card:hover {
-            border: 1px solid #5daeea;
-            background: linear-gradient(180deg, #ecf8ff 0%, #d7eeff 100%);
-        }
-
-        .contact-icon {
-            width: 48px;
-            height: 48px;
-            border: 1px solid #a3bfd8;
-            border-radius: 10px;
+            padding: 8px 9px 10px 9px;
             background: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 28px;
-            margin-right: 12px;
-            vertical-align: top;
         }
 
-        .contact-content {
-            display: inline-block;
-            vertical-align: top;
-            width: calc(100% - 70px);
+        .section {
+            font-size: 12px;
+            font-weight: 700;
+            color: #333;
+            border-top: 1px solid #d7e7f4;
+            padding-top: 6px;
+            margin-top: 7px;
+            margin-bottom: 4px;
+        }
+
+        .contact-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 25px;
+            padding: 2px 4px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .contact-line:hover {
+            background: #dff1ff;
+            border: 1px solid #a8d0ed;
         }
 
         .contact-name {
-            font-size: 18px;
-            font-weight: 800;
-            color: #062c56;
+            color: #111;
+            font-size: 12px;
         }
 
-        .contact-status-online {
-            color: #0b8a21;
-            font-weight: 700;
-            font-size: 14px;
-        }
-
-        .contact-status-offline {
-            color: #777777;
-            font-weight: 700;
-            font-size: 14px;
-        }
-
-        .contact-desc {
-            color: #465f75;
-            font-size: 14px;
-        }
-
-        .chat-window {
-            border: 1px solid #5c9bd5;
-            border-radius: 12px;
-            background: #ffffff;
-            box-shadow: 0px 4px 18px rgba(0, 60, 120, 0.16);
-            overflow: hidden;
+        .contact-meta {
+            color: #5b5b5b;
+            font-size: 11px;
         }
 
         .chat-header {
-            padding: 18px;
-            background: linear-gradient(90deg, #eff9ff 0%, #ffffff 70%, #d9efff 100%);
-            border-bottom: 1px solid #aacbe8;
-            min-height: 110px;
+            min-height: 122px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 18px;
+            background:
+                radial-gradient(circle at 75% 20%, rgba(255,255,255,0.95), rgba(255,255,255,0.12) 28%, transparent 45%),
+                linear-gradient(180deg, #dff5ff 0%, #ffffff 52%, #e5f7ff 100%);
+            border-bottom: 1px solid #9bc1e5;
         }
 
-        .chat-icon {
-            width: 76px;
-            height: 76px;
-            border-radius: 12px;
-            border: 4px solid #36bf45;
-            background: linear-gradient(180deg, #ffffff 0%, #9cccf5 100%);
-            display: inline-flex;
-            justify-content: center;
+        .chat-avatar {
+            width: 92px;
+            height: 92px;
+            border: 3px solid #34b849;
+            border-radius: 10px;
+            background: linear-gradient(#ffffff, #9ed1fb);
+            display: flex;
             align-items: center;
-            font-size: 42px;
-            margin-right: 18px;
-            vertical-align: top;
-        }
-
-        .chat-title {
-            display: inline-block;
-            vertical-align: top;
-            padding-top: 8px;
+            justify-content: center;
+            font-size: 46px;
+            box-shadow: 0 2px 6px rgba(0, 60, 120, 0.25);
         }
 
         .chat-name {
-            font-size: 32px;
-            font-weight: 800;
-            color: #062c56;
-        }
-
-        .chat-subtitle {
-            color: #086c23;
-            font-size: 17px;
-            margin-top: 4px;
-        }
-
-        .chat-area {
-            padding: 18px;
-            background: #ffffff;
-            min-height: 460px;
-            max-height: 520px;
-            overflow-y: auto;
-        }
-
-        .message-row {
-            border-bottom: 1px solid #e1edf8;
-            padding: 12px 4px;
-        }
-
-        .message-sender-user {
-            color: #0a58a8;
-            font-weight: 800;
-            font-size: 18px;
-        }
-
-        .message-sender-agent {
-            color: #07801d;
-            font-weight: 800;
-            font-size: 18px;
-        }
-
-        .message-time {
-            float: right;
-            color: #6f7f8d;
-            font-size: 13px;
-        }
-
-        .message-content {
-            color: #111827;
-            font-size: 16px;
-            line-height: 1.45;
-            margin-top: 6px;
-            white-space: pre-wrap;
-        }
-
-        .input-area {
-            padding: 14px 18px 18px 18px;
-            background: #eef7ff;
-            border-top: 1px solid #aacbe8;
-        }
-
-        .bottom-toolbar {
-            color: #174c86;
-            font-size: 15px;
+            color: #173b5c;
+            font-size: 25px;
+            font-weight: 500;
             margin-top: 8px;
         }
 
-        .offline-box {
-            border: 1px solid #d4b15d;
-            background: #fff8df;
-            color: #5f4700;
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 12px;
+        .chat-status {
+            color: #444;
+            font-size: 13px;
+            font-weight: 500;
         }
 
-        .footer {
-            color: #4e657a;
+        .chat-desc {
+            color: #4c6477;
             font-size: 13px;
-            text-align: center;
-            margin-top: 10px;
+            margin-top: 3px;
+        }
+
+        .yellow-warning {
+            background: #fff8bf;
+            border: 1px solid #d8be45;
+            color: #4a3a00;
+            font-size: 12px;
+            padding: 7px 10px;
+            margin: 8px 12px 0 122px;
+            border-radius: 2px;
+        }
+
+        .chat-area {
+            height: 320px;
+            overflow-y: auto;
+            background: #ffffff;
+            padding: 10px 14px;
+            margin: 0 12px;
+            border-left: 1px solid #b6d1e8;
+            border-right: 1px solid #b6d1e8;
+            border-bottom: 1px solid #b6d1e8;
+        }
+
+        .message {
+            padding: 4px 0;
+        }
+
+        .sender {
+            color: #555;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .time {
+            float: right;
+            color: #777;
+            font-size: 10px;
+        }
+
+        .message-content {
+            margin-top: 1px;
+            margin-left: 18px;
+            color: #222;
+            font-size: 13px;
+            line-height: 1.35;
+            white-space: pre-wrap;
+        }
+
+        .source-line {
+            display: block;
+            margin-top: 8px;
+            color: #777;
+            font-size: 11px;
+        }
+
+        .input-area {
+            margin: 0 12px 12px 12px;
+            padding: 7px 8px 8px 8px;
+            background: #eefaff;
+            border: 1px solid #b6d1e8;
+            border-top: 0;
+        }
+
+        .toolbar {
+            font-size: 13px;
+            color: #285f8f;
+            padding-top: 2px;
+        }
+
+        textarea {
+            height: 48px !important;
+            min-height: 48px !important;
+            max-height: 48px !important;
+            background: #ffffff !important;
+            border: 1px solid #bad2e6 !important;
+            font-size: 13px !important;
         }
 
         .stButton > button {
-            border-radius: 8px;
-            border: 1px solid #5c9bd5;
-            background: linear-gradient(180deg, #ffffff 0%, #d8efff 100%);
-            color: #063b73;
-            font-weight: 700;
+            min-height: 26px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: 1px solid #4d91c9;
+            background: linear-gradient(#ffffff, #d7efff);
+            color: #003b73;
         }
 
-        .stButton > button:hover {
-            border: 1px solid #0b72c9;
-            color: #0b4f91;
+        .contacts-body .stButton > button {
+            min-height: 20px;
+            height: 20px;
+            padding: 0 6px;
+            font-size: 10px;
+            color: #1b6aa8;
+            background: transparent;
+            border: 0;
+            text-align: left;
+        }
+
+        .back-wrap {
+            width: 720px;
+            margin: 8px auto 0 auto;
         }
         </style>
         """,
@@ -428,77 +424,92 @@ def inject_css() -> None:
 
 
 def initialize_state() -> None:
-    """Initialize app state."""
+    """Initialize session state."""
     if "screen" not in st.session_state:
         st.session_state.screen = "login"
-
     if "user_name" not in st.session_state:
         st.session_state.user_name = "Camilla"
-
     if "course" not in st.session_state:
         st.session_state.course = "Engenharia de Software"
-
     if "campus" not in st.session_state:
         st.session_state.campus = "Alegrete"
-
     if "selected_contact" not in st.session_state:
-        st.session_state.selected_contact = "Engenharia de Software"
-
+        st.session_state.selected_contact = ONLINE_CONTACTS[0]
     if "messages_by_contact" not in st.session_state:
         st.session_state.messages_by_contact = {}
-
     if "orchestrator" not in st.session_state:
         st.session_state.orchestrator = OrchestratorAgent()
 
 
-def render_window_bar() -> None:
-    """Render top MSN window bar."""
+def render_titlebar(title: str = "Windows Live Messenger") -> None:
+    """Render titlebar."""
     st.markdown(
-        """
-        <div class="msn-window">
-            <div class="msn-titlebar">
-                <div>🟢 Pampa Live Messenger</div>
-                <div class="msn-buttons"><span>—</span><span>□</span><span>×</span></div>
+        f"""
+        <div class="titlebar">
+            <div class="title-left">
+                <div class="orb"></div>
+                <div>{title}</div>
             </div>
-            <div class="msn-menu">
-                <span>Arquivo</span>
-                <span>Contatos</span>
-                <span>Ações</span>
-                <span>Ferramentas</span>
-                <span>Ajuda</span>
-            </div>
+            <div class="buttons"><span>–</span><span>□</span><span>×</span></div>
+        </div>
+        <div class="menu">
+            <span>Fotos</span>
+            <span>Arquivos</span>
+            <span>Vídeo</span>
+            <span>Chamada</span>
+            <span>Atividades</span>
+            <span>Histórico</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def render_login_screen() -> None:
+def render_login() -> None:
     """Render login screen."""
-    render_window_bar()
+    st.markdown('<div class="window window-small">', unsafe_allow_html=True)
+    render_titlebar()
 
     st.markdown(
         """
-        <div class="brand">
-            <div class="brand-main">Pampa</div>
-            <div class="brand-live">Live Messenger</div>
-            <div class="brand-subtitle">Universidade Federal do Pampa</div>
-        </div>
+        <div class="login-body">
+            <div class="login-title">
+                Entrar no<br>
+                <strong>Pampa Live Messenger</strong>
+            </div>
+            <div class="login-row">
+                <div class="login-avatar">👤</div>
+                <div style="width: 250px;">
         """,
         unsafe_allow_html=True,
     )
-
-    st.markdown('<div class="login-card">', unsafe_allow_html=True)
-    st.markdown('<div class="big-avatar">👤</div>', unsafe_allow_html=True)
 
     with st.form("login_form"):
-        user_name = st.text_input("Nome", value=st.session_state.user_name)
+        user_name = st.text_input("E-mail institucional ou nome", value=st.session_state.user_name)
         course = st.text_input("Curso", value=st.session_state.course)
         campus = st.text_input("Campus", value=st.session_state.campus)
         status = st.selectbox("Entrar como", ["Disponível", "Ocupado", "Ausente"])
-        remember = st.checkbox("Lembrar de mim", value=True)
 
-        submitted = st.form_submit_button("Entrar", use_container_width=True)
+        col1, col2 = st.columns(2)
+        with col1:
+            submitted = st.form_submit_button("Entrar", use_container_width=True)
+        with col2:
+            cancelled = st.form_submit_button("Cancelar", use_container_width=True)
+
+    st.markdown(
+        """
+                </div>
+            </div>
+            <div class="login-footer">
+                <span>Declaração de privacidade</span>
+                <span>Termos de uso</span>
+                <span>Status do servidor</span>
+                <span>Sobre</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     st.markdown("</div>", unsafe_allow_html=True)
 
@@ -516,190 +527,164 @@ def render_login_screen() -> None:
         st.session_state.screen = "contacts"
         st.rerun()
 
+    if cancelled:
+        st.rerun()
 
-def render_profile_header() -> None:
-    """Render user profile on contacts screen."""
+
+def render_contacts() -> None:
+    """Render contacts screen."""
+    st.markdown('<div class="window window-contacts">', unsafe_allow_html=True)
+    render_titlebar()
+
     st.markdown(
         f"""
-        <div class="profile-area">
-            <div class="small-avatar">👩‍🎓</div>
-            <div class="profile-text">
-                <div class="profile-name">{st.session_state.user_name}</div>
-                <div class="profile-status">Disponível</div>
-                <div class="profile-campus">{st.session_state.course}</div>
-                <div class="profile-campus">Campus {st.session_state.campus}</div>
+        <div class="profile">
+            <div class="profile-avatar">👩‍🎓</div>
+            <div>
+                <div class="profile-name">{st.session_state.user_name} <span style="font-size:12px;">(Disponível)</span></div>
+                <div class="profile-info">Quero informação institucional com fontes...</div>
+                <div class="profile-info">{st.session_state.course} · Campus {st.session_state.campus}</div>
             </div>
         </div>
+        <div class="contacts-body">
         """,
         unsafe_allow_html=True,
     )
 
+    search = st.text_input("Buscar contatos", placeholder="Pesquisar contatos na Web...", label_visibility="collapsed")
 
-def contact_card(contact: dict[str, str], online: bool) -> str:
-    """Return contact card HTML."""
-    status_class = "contact-status-online" if online else "contact-status-offline"
-    dot = "🟢" if online else "⚪"
-
-    return f"""
-    <div class="contact-card">
-        <div class="contact-icon">{contact["icon"]}</div>
-        <div class="contact-content">
-            <div class="contact-name">{contact["name"]}</div>
-            <div class="{status_class}">{dot} {contact["status"]}</div>
-            <div class="contact-desc">{contact["description"]}</div>
-        </div>
-    </div>
-    """
-
-
-def render_contacts_screen() -> None:
-    """Render contact list screen."""
-    render_window_bar()
-
-    st.markdown('<div class="contacts-window">', unsafe_allow_html=True)
-    render_profile_header()
-
-    st.markdown('<div class="contacts-body">', unsafe_allow_html=True)
-
-    search = st.text_input("Buscar contatos", placeholder="Buscar contatos...")
-
-    st.markdown('<div class="section-title">▼ Contatos online</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section">Online</div>', unsafe_allow_html=True)
 
     for contact in ONLINE_CONTACTS:
         if search and search.lower() not in contact["name"].lower():
             continue
 
-        st.markdown(contact_card(contact, online=True), unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="contact-line">
+                <span>🟢</span>
+                <span class="contact-name">{contact["icon"]} {contact["name"]}</span>
+                <span class="contact-meta"> - {contact["description"]}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-        if st.button(f"Conversar com {contact['name']}", key=f"talk_{contact['name']}"):
-            st.session_state.selected_contact = contact["name"]
+        if st.button(f"Abrir conversa com {contact['name']}", key=f"online_{contact['name']}", use_container_width=True):
+            st.session_state.selected_contact = contact
             st.session_state.screen = "chat"
             st.rerun()
 
-    st.markdown('<div class="section-title">▼ Contatos offline</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section">Offline</div>', unsafe_allow_html=True)
 
     for contact in OFFLINE_CONTACTS:
         if search and search.lower() not in contact["name"].lower():
             continue
 
-        st.markdown(contact_card(contact, online=False), unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="contact-line">
+                <span>⚪</span>
+                <span class="contact-name">{contact["icon"]} {contact["name"]}</span>
+                <span class="contact-meta"> - {contact["description"]}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-        if st.button(f"Abrir {contact['name']}", key=f"talk_{contact['name']}"):
-            st.session_state.selected_contact = contact["name"]
+        if st.button(f"Abrir conversa com {contact['name']}", key=f"offline_{contact['name']}", use_container_width=True):
+            st.session_state.selected_contact = contact
             st.session_state.screen = "chat"
             st.rerun()
 
     st.markdown(
         """
-        <div style="margin-top:20px; border:1px solid #aacbe8; border-radius:12px; padding:16px; background:#eef9f1;">
-            <div style="font-size:28px; font-weight:900; color:#008a3d;">unipampa</div>
-            <div style="font-size:14px; color:#063b73;">Informação que conecta você.</div>
+        <div style="border-top:1px solid #d7e7f4; margin-top:8px; padding-top:8px; color:#3d647f; font-size:11px;">
+            Advertisement · Pampa Live Messenger<br>
+            Informação institucional, tri acessível e com fontes.
         </div>
+        </div></div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.markdown("</div></div>", unsafe_allow_html=True)
+
+def is_offline(contact: dict[str, str]) -> bool:
+    """Check if contact is offline."""
+    return contact in OFFLINE_CONTACTS
 
 
-def get_selected_contact_data() -> tuple[dict[str, str], bool]:
-    """Return selected contact data and online status."""
-    selected = st.session_state.selected_contact
-
-    for contact in ONLINE_CONTACTS:
-        if contact["name"] == selected:
-            return contact, True
-
-    for contact in OFFLINE_CONTACTS:
-        if contact["name"] == selected:
-            return contact, False
-
-    return ONLINE_CONTACTS[0], True
+def get_welcome_message(contact: dict[str, str]) -> str:
+    """Return welcome message."""
+    if is_offline(contact):
+        return f"Olha só, este contato está offline. Escreve tua dúvida que eu monto uma mensagem para {contact['name']}."
+    return f"Tri, estás conversando com {contact['name']}. Pode perguntar sobre {contact['description'].replace('.', '').lower()}"
 
 
 def get_messages() -> list[dict[str, str]]:
-    """Get messages for selected contact."""
+    """Get messages."""
     contact = st.session_state.selected_contact
+    name = contact["name"]
 
-    if contact not in st.session_state.messages_by_contact:
-        st.session_state.messages_by_contact[contact] = []
+    if name not in st.session_state.messages_by_contact:
+        st.session_state.messages_by_contact[name] = [
+            {"role": "assistant", "content": get_welcome_message(contact), "time": datetime.now().strftime("%H:%M")}
+        ]
 
-    return st.session_state.messages_by_contact[contact]
+    return st.session_state.messages_by_contact[name]
 
 
 def add_message(role: str, content: str) -> None:
-    """Add message to selected contact."""
-    get_messages().append(
-        {
-            "role": role,
-            "content": content,
-            "time": datetime.now().strftime("%H:%M"),
-        }
-    )
+    """Add message."""
+    get_messages().append({"role": role, "content": content, "time": datetime.now().strftime("%H:%M")})
 
 
 def escape_html(text: str) -> str:
-    """Escape HTML special characters."""
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    """Escape HTML."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def escape_html(text: str) -> str:
-    """Escape HTML special characters."""
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+def format_message_content(content: str) -> str:
+    """Format message."""
+    lines = escape_html(content).split("\n")
+    formatted = []
+
+    for line in lines:
+        if line.startswith("Fonte:"):
+            formatted.append(f'<span class="source-line">{line}</span>')
+        else:
+            formatted.append(line)
+
+    return "<br>".join(formatted)
 
 
-def render_messages(contact_name: str) -> None:
-    """Render chat messages without exposing raw HTML."""
-    messages = get_messages()
+def render_chat_messages(contact_name: str) -> None:
+    """Render chat messages."""
+    rows = []
 
-    if not messages:
-        st.markdown(
-            '<div class="chat-area">'
-            '<div style="color:#5b7187;">'
-            'Nenhuma mensagem ainda. Comece a conversa abaixo.'
-            '</div>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-        return
-
-    html_messages = []
-
-    for message in messages:
-        is_user = message["role"] == "user"
-        sender = "Você" if is_user else contact_name
-        sender_class = "message-sender-user" if is_user else "message-sender-agent"
-        content = escape_html(message["content"]).replace("\n", "<br>")
+    for message in get_messages():
+        sender = "Você" if message["role"] == "user" else contact_name
+        content = format_message_content(message["content"])
         time = escape_html(message["time"])
 
-        html_messages.append(
-            '<div class="message-row">'
-            f'<span class="{sender_class}">{sender} diz:</span>'
-            f'<span class="message-time">{time}</span>'
+        rows.append(
+            '<div class="message">'
+            f'<span class="sender">{sender} diz:</span>'
+            f'<span class="time">{time}</span>'
             f'<div class="message-content">{content}</div>'
             '</div>'
         )
 
-    chat_html = '<div class="chat-area">' + "".join(html_messages) + "</div>"
-
-    st.markdown(chat_html, unsafe_allow_html=True)
+    st.markdown('<div class="chat-area">' + "".join(rows) + "</div>", unsafe_allow_html=True)
 
 
-def build_offline_message(contact: str, question: str) -> str:
-    """Build email draft for offline contacts."""
-    return f"""Este contato está offline no protótipo. Sugestão de mensagem para encaminhamento:
+def build_offline_response(contact_name: str, question: str) -> str:
+    """Build offline message."""
+    return f"""Sugestão de mensagem para encaminhamento:
 
 Assunto: Dúvida acadêmica - {st.session_state.course}
 
-Olá, {contact}.
+Olá, {contact_name}.
 
 Meu nome é {st.session_state.user_name}, sou estudante do curso de {st.session_state.course}, campus {st.session_state.campus}.
 
@@ -714,116 +699,75 @@ Atenciosamente,
 """
 
 
-def render_chat_screen() -> None:
+def render_chat() -> None:
     """Render chat screen."""
-    render_window_bar()
+    contact = st.session_state.selected_contact
+    offline = is_offline(contact)
+    status = "Offline" if offline else "Disponível"
 
-    contact, online = get_selected_contact_data()
-    status_text = "Disponível" if online else "Offline"
-    status_color = "#078018" if online else "#777777"
-
-    st.markdown('<div class="chat-window">', unsafe_allow_html=True)
+    st.markdown('<div class="window">', unsafe_allow_html=True)
+    render_titlebar(contact["name"])
 
     st.markdown(
         f"""
         <div class="chat-header">
-            <div class="chat-icon">{contact["icon"]}</div>
-            <div class="chat-title">
-                <div class="chat-name">
-                    {contact["name"]}
-                    <span style="font-size:18px; color:{status_color};">({status_text})</span>
-                </div>
-                <div class="chat-subtitle">{contact["description"]}</div>
+            <div class="chat-avatar">{contact["icon"]}</div>
+            <div>
+                <div class="chat-name">{contact["name"]} <span class="chat-status">({status})</span></div>
+                <div class="chat-desc">{contact["description"]}</div>
             </div>
         </div>
+        <div class="yellow-warning">💡 {contact["name"]} {'está offline. Escreve tua dúvida e eu monto um encaminhamento.' if offline else 'está disponível para responder com base nos documentos institucionais.'}</div>
         """,
         unsafe_allow_html=True,
     )
 
-    if not online:
-        st.markdown(
-            """
-            <div class="offline-box">
-                Este contato está offline. Escreva sua dúvida e o sistema irá gerar uma mensagem de encaminhamento.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    render_messages(contact["name"])
+    render_chat_messages(contact["name"])
 
     st.markdown('<div class="input-area">', unsafe_allow_html=True)
 
     with st.form("message_form", clear_on_submit=True):
-        question = st.text_area(
-            "Mensagem",
-            placeholder="Digite sua mensagem aqui...",
-            label_visibility="collapsed",
-            height=90,
-        )
-
-        col1, col2 = st.columns([0.75, 0.25])
+        question = st.text_area("Mensagem", placeholder="Digite sua mensagem aqui...", label_visibility="collapsed", height=48)
+        col1, col2 = st.columns([0.72, 0.28])
 
         with col1:
-            st.markdown(
-                '<div class="bottom-toolbar">😊 Compartilhar &nbsp;&nbsp; 📎 Arquivo &nbsp;&nbsp; 🎲 Atividades</div>',
-                unsafe_allow_html=True,
-            )
+            st.markdown('<div class="toolbar">😊 Compartilhar &nbsp;&nbsp; 📎 Arquivo &nbsp;&nbsp; 🎲 Atividades</div>', unsafe_allow_html=True)
 
         with col2:
             submitted = st.form_submit_button("Enviar", use_container_width=True)
 
-    st.markdown("</div>", unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown("</div></div>", unsafe_allow_html=True)
 
-    col_back, col_empty = st.columns([0.25, 0.75])
-
-    with col_back:
-        if st.button("← Voltar aos contatos", use_container_width=True):
-            st.session_state.screen = "contacts"
-            st.rerun()
+    st.markdown('<div class="back-wrap">', unsafe_allow_html=True)
+    if st.button("← Voltar aos contatos"):
+        st.session_state.screen = "contacts"
+        st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
     if submitted and question.strip():
         add_message("user", question.strip())
 
-        if online:
-            answer = st.session_state.orchestrator.answer(
-                question=question.strip(),
-                contact=contact["name"],
-            )
+        if offline:
+            answer = build_offline_response(contact["name"], question.strip())
         else:
-            answer = build_offline_message(contact["name"], question.strip())
+            answer = st.session_state.orchestrator.answer(question=question.strip(), contact=contact["name"])
 
         add_message("assistant", answer)
         st.rerun()
 
 
 def main() -> None:
-    """Run Streamlit app."""
-    st.set_page_config(
-        page_title="Pampa Live Messenger",
-        page_icon="🟢",
-        layout="wide",
-    )
-
+    """Run app."""
+    st.set_page_config(page_title="Pampa Live Messenger", page_icon="🟢", layout="centered")
     inject_css()
     initialize_state()
 
     if st.session_state.screen == "login":
-        render_login_screen()
+        render_login()
     elif st.session_state.screen == "contacts":
-        render_contacts_screen()
+        render_contacts()
     elif st.session_state.screen == "chat":
-        render_chat_screen()
-
-    st.markdown(
-        """
-        <div class="footer">
-            Pampa Live Messenger | RAG com documentos institucionais | Groq + Tavily + Memória
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        render_chat()
 
 
 if __name__ == "__main__":
